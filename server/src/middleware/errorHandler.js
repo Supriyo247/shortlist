@@ -1,9 +1,12 @@
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
-  console.error(err);
+  if (!err.status && !err.code) console.error(err.name);
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid JSON' });
 
   if (err.name === 'ValidationError') {
-    const message = Object.values(err.errors).map((e) => e.message).join(', ');
+    const message = Object.values(err.errors)
+      .map((e) => e.message)
+      .join(', ');
     return res.status(400).json({ message });
   }
   if (err.code === 11000) {
@@ -11,9 +14,10 @@ function errorHandler(err, req, res, next) {
     // (user, company, role) unique index on applications.
     const keyValue = err.keyValue || {};
     if (keyValue.company && keyValue.role) {
-      const message = req.body?.company && req.body?.role
-        ? `You already track ${req.body.company} - ${req.body.role}`
-        : 'You already track this company and role';
+      const message =
+        req.body?.company && req.body?.role
+          ? `You already track ${req.body.company} - ${req.body.role}`
+          : 'You already track this company and role';
       return res.status(409).json({
         message,
       });

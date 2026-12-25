@@ -13,13 +13,16 @@ let otherToken;
 let applicationId;
 
 before(async () => {
-  mongo = await MongoMemoryServer.create();
+  mongo = await MongoMemoryServer.create({
+    binary: { version: '7.0.24' },
+    instance: { args: ['--nounixsocket'] },
+  });
   await mongoose.connect(mongo.getUri());
 });
 
 after(async () => {
   await mongoose.disconnect();
-  await mongo.stop();
+  await mongo?.stop();
 });
 
 test('registers a user and returns a token', async () => {
@@ -86,9 +89,7 @@ test('search finds the application by company name', async () => {
 });
 
 test('stats counts applications by status', async () => {
-  const res = await request(app)
-    .get('/api/applications/stats')
-    .set('Authorization', `Bearer ${token}`);
+  const res = await request(app).get('/api/applications/stats').set('Authorization', `Bearer ${token}`);
   assert.strictEqual(res.status, 200);
   assert.strictEqual(res.body.total, 1);
   assert.strictEqual(res.body.counts.Interview, 1);
@@ -146,4 +147,25 @@ test('rejects duplicate application case-insensitively', async () => {
     .send({ company: 'initech', role: 'frontend intern', status: 'Applied' });
   assert.strictEqual(res.status, 409);
   assert.strictEqual(res.body.message, 'You already track initech - frontend intern');
+});
+
+test('rejects invalid calendar days and links without an HTTP(S) scheme', async () => {
+  for (const fields of [
+    { deadline: '2026-02-29' },
+    { jobUrl: 'ftp://example.com' },
+    { jobUrl: 'example.com' },
+  ]) {
+    const res = await request(app)
+      .post('/api/applications')
+      .set('Authorization', 'Bearer ' + token)
+      .send({ company: 'Example', role: 'Dev', ...fields });
+    assert.strictEqual(res.status, 400);
+  }
+});
+test('validation errors omit submitted passwords', async () => {
+  const res = await request(app)
+    .post('/api/auth/register')
+    .send({ email: 'user@example.org', name: 'Example', password: 'z9x!' });
+  assert.strictEqual(res.status, 400);
+  assert.ok(!res.text.includes('z9x!'));
 });

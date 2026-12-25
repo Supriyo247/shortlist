@@ -2,8 +2,15 @@ const Application = require('../models/Application');
 const asyncHandler = require('../utils/asyncHandler');
 
 const EDITABLE_FIELDS = [
-  'company', 'role', 'location', 'stipend', 'status',
-  'appliedDate', 'deadline', 'jobUrl', 'notes',
+  'company',
+  'role',
+  'location',
+  'stipend',
+  'status',
+  'appliedDate',
+  'deadline',
+  'jobUrl',
+  'notes',
 ];
 
 function pickFields(body) {
@@ -53,7 +60,7 @@ const updateApplication = asyncHandler(async (req, res) => {
   const application = await Application.findOneAndUpdate(
     { _id: req.params.id, user: req.user._id },
     pickFields(req.body),
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true },
   );
   if (!application) return res.status(404).json({ message: 'Application not found' });
   return res.json({ application });
@@ -79,18 +86,26 @@ const getStats = asyncHandler(async (req, res) => {
     Application.find({
       user: req.user._id,
       deadline: { $gte: now, $lte: inSevenDays },
-      status: { $nin: ['Offer', 'Rejected'] },
-    }).sort({ deadline: 1 }).limit(5),
+      status: { $nin: ['Rejected'] },
+    })
+      .sort({ deadline: 1 })
+      .limit(5),
   ]);
 
   const counts = { Saved: 0, Applied: 0, OA: 0, Interview: 0, Offer: 0, Rejected: 0 };
-  byStatus.forEach(({ _id, count }) => { counts[_id] = count; });
+  byStatus.forEach(({ _id, count }) => {
+    counts[_id] = count;
+  });
   const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
 
   res.json({ total, counts, upcoming });
 });
 
 module.exports = {
-  getApplications, createApplication, getApplication,
-  updateApplication, deleteApplication, getStats,
+  getApplications,
+  createApplication,
+  getApplication,
+  updateApplication,
+  deleteApplication,
+  getStats,
 };

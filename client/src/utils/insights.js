@@ -3,10 +3,12 @@
 // date, decide how urgent it is and what the user should do next.
 
 const DAY = 24 * 60 * 60 * 1000;
-const ACTIVE = ['Saved', 'Applied', 'OA', 'Interview'];
+const ACTIVE = ['Saved', 'Applied', 'OA', 'Interview', 'Offer'];
 
 export function startOfDay(date) {
-  const d = new Date(date);
+  // Date inputs are stored by MongoDB at UTC midnight. Keep their calendar day.
+  const calendar = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}(T00:00:00(\.000)?Z)?$/.test(date);
+  const d = new Date(calendar ? date.slice(0, 10) + 'T12:00:00' : date);
   d.setHours(0, 0, 0, 0);
   return d;
 }
@@ -39,7 +41,8 @@ export function isStale(application, today = new Date()) {
 export function deadlineLabel(application, today = new Date()) {
   const days = daysUntil(application.deadline, today);
   if (days === null) return '—';
-  if (!ACTIVE.includes(application.status) && application.status !== 'Offer') return formatDay(application.deadline);
+  if (!ACTIVE.includes(application.status) && application.status !== 'Offer')
+    return formatDay(application.deadline);
   if (days < 0) return `${Math.abs(days)}d overdue`;
   if (days === 0) return 'Today';
   if (days === 1) return 'Tomorrow';
@@ -47,13 +50,13 @@ export function deadlineLabel(application, today = new Date()) {
 }
 
 function formatDay(value) {
-  return new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  return startOfDay(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
 // The single most useful next step for an application.
 export function nextAction(application, today = new Date()) {
   const days = daysUntil(application.deadline, today);
-  if (application.status === 'Rejected') return 'Learn & move on';
+  if (application.status === 'Rejected') return 'Review feedback';
   if (application.status === 'Offer') {
     return days !== null && days <= 2 ? 'Decide on offer now' : 'Compare & decide';
   }
@@ -122,7 +125,7 @@ export function findDuplicate(applications, company, role, ignoreId = null) {
     (a) =>
       a._id !== ignoreId &&
       normalise(a.company) === normalise(company) &&
-      normalise(a.role) === normalise(role)
+      normalise(a.role) === normalise(role),
   );
 }
 

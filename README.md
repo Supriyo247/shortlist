@@ -17,7 +17,7 @@ It is a production-grade, full-stack MERN application. A user registers once and
 - **Private data** — every application belongs to one user; the API only ever returns or modifies the logged-in user's own records (proven by an automated cross-user isolation test)
 - **Full CRUD** — company, role, location, stipend, stage, applied date, follow-up deadline, job link and notes, edited in a modal that never loses typed data on a failed save
 - **Search, filter and sort** — search by company/role/location, click a pipeline stage to filter, sort by smart priority, deadline, applied date or newest
-- **Pipeline dashboard** — proportional stage bar and counts from a MongoDB aggregation, responsive down to mobile
+- **Pipeline dashboard** — list and board views with proportional stage meters, a dark theme and locally bundled Manrope typography. Filters preserve full-pipeline insights and duplicate detection
 
 ### Smart assistant (`client/src/utils/insights.js`, unit-tested)
 - **Smart priority ranking** — overdue and due-today items first, then offers, interviews, OAs and stale applications; rejected sink to the bottom
@@ -34,7 +34,7 @@ It is a production-grade, full-stack MERN application. A user registers once and
 - **Operations** — `/api/health` reports database connectivity and uptime, graceful shutdown on SIGTERM/SIGINT, the Express server hosts the built React app in production so the product deploys as one service
 - **Docker** — multi-stage `Dockerfile` (non-root user, healthcheck) and `docker-compose.yml` with MongoDB, a named volume and a database healthcheck
 - **CI** — GitHub Actions runs the full test suite and the production build on every push and pull request
-- **Tests** — 13 API tests (auth, validation, CRUD, search, stats, cross-user isolation) against an in-memory MongoDB, plus 6 unit tests for the smart-assistant logic
+- **Tests** — 15 API tests (auth, validation, CRUD, search, stats, cross-user isolation) against an in-memory MongoDB, plus 7 unit tests for the smart-assistant logic
 
 ## Technologies Used
 
@@ -82,7 +82,7 @@ Shortlist/
 ## Setup and Installation
 
 ### Prerequisites
-- Node.js 18+ and npm
+- Node.js 24 and npm
 - MongoDB locally (`mongodb://127.0.0.1:27017`) **or** a free MongoDB Atlas cluster
 - Or just Docker (see Deployment)
 
@@ -104,7 +104,7 @@ JWT_EXPIRES_IN=7d
 CLIENT_URL=http://localhost:5173
 ```
 
-Seed the demo account and start both servers:
+Optionally seed the local demo account (resets its sample applications), then start both servers:
 
 ```bash
 npm run seed
@@ -138,7 +138,7 @@ Errors return a consistent JSON shape — `{ "message": "..." }` — with correc
 npm test
 ```
 
-Runs 13 API tests against an in-memory MongoDB (no local database needed) and 6 unit tests for the smart-assistant logic. Manual checks: register → seed demo → add/edit/delete → stage filter → Due now → copy follow-up email → duplicate prevention (adding the same company + role twice returns 409) → logout/login persistence → invalid submissions show clear errors.
+Runs 15 API tests against an in-memory MongoDB (no local database needed) and 7 unit tests for the smart-assistant logic. Manual checks: register → seed demo → add/edit/delete → stage filter → Due now → copy follow-up email → duplicate prevention (adding the same company + role twice returns 409) → logout/login persistence → invalid submissions show clear errors.
 
 ## Deployment
 
@@ -164,7 +164,7 @@ I used the **Code0 (CodeZero) VS Code extension** during development for codebas
 
 1. **Architecture review** — traced the request flow from React to MongoDB; Code0 ranked seven structural problems, the top one being client-only duplicate prevention.
 2. **Duplicate prevention** — I approved Code0's plan to add a case-insensitive unique index on (user, company, role), a tailored 409 message, and regression tests.
-3. **Debugging** — my own test run caught the 409 message showing hex collation keys instead of company/role; Code0 fixed it to use the submitted values, and all 19 tests pass.
+3. **Debugging** — my own test run caught the 409 message showing hex collation keys instead of company/role; Code0 fixed it to use the submitted values, and all 19 original tests passed.
 4. **Smart-insights review** — verified the priority scoring and stale detection, and documented untested edge cases (invalid dates, the exact 14-day boundary).
 5. **Auth security review** — confirmed no route leaks another user's data, and documented the password-minimum, rate-limit and account-enumeration weaknesses below.
 

@@ -1,3 +1,4 @@
+import AuthArt from '../components/AuthArt';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -26,25 +27,45 @@ export default function Login() {
 
   return (
     <section className="auth-wrap">
+      <AuthArt />
       <div className="auth-card">
         <h1>Welcome back</h1>
         <p className="muted">Track every application, deadline and offer in one place.</p>
-        {error && <p className="alert">{error}</p>}
+        {error && (
+          <p role="alert" className="alert">
+            {error}
+          </p>
+        )}
         <form onSubmit={handleSubmit}>
-          <label>Email
-            <input type="email" required value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="you@example.com" />
+          <label>
+            Email
+            <input
+              autoComplete="email"
+              type="email"
+              required
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              placeholder="you@example.com"
+            />
           </label>
-          <label>Password
-            <input type="password" required value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Your password" />
+          <label>
+            Password
+            <input
+              autoComplete="current-password"
+              type="password"
+              required
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              placeholder="Your password"
+            />
           </label>
           <button className="btn btn-primary btn-block" disabled={submitting}>
             {submitting ? 'Logging in…' : 'Login'}
           </button>
         </form>
-        <p className="muted small">Demo account: demo@shortlist.dev / demo1234 (after running the seed)</p>
-        <p className="muted">New here? <Link to="/register">Create an account</Link></p>
+        <p className="muted">
+          New here? <Link to="/register">Create an account</Link>
+        </p>
       </div>
     </section>
   );

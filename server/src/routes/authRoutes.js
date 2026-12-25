@@ -9,22 +9,36 @@ const router = express.Router();
 router.post(
   '/register',
   [
-    body('name').trim().notEmpty().withMessage('Name is required'),
-    body('email').isEmail().withMessage('Enter a valid email address').normalizeEmail(),
-    body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
+    body('name').isString().bail().trim().notEmpty().withMessage('Name is required'),
+    body('email')
+      .isString()
+      .bail()
+      .isEmail()
+      .withMessage('Enter a valid email address')
+      .normalizeEmail(),
+    body('password')
+      .isString()
+      .bail()
+      .isLength({ min: 6 })
+      .withMessage('Password must be at least 6 characters'),
   ],
   validate,
-  register
+  register,
 );
 
 router.post(
   '/login',
   [
-    body('email').isEmail().withMessage('Enter a valid email address').normalizeEmail(),
-    body('password').notEmpty().withMessage('Password is required'),
+    body('email')
+      .isString()
+      .bail()
+      .isEmail()
+      .withMessage('Enter a valid email address')
+      .normalizeEmail(),
+    body('password').isString().bail().notEmpty().withMessage('Password is required'),
   ],
   validate,
-  login
+  login,
 );
 
 router.get('/me', protect, getMe);

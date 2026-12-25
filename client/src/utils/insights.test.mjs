@@ -1,11 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import {
-  isDue, isStale, nextAction, sortByPriority, conversionRates, followUpEmail,
+  isDue,
+  isStale,
+  nextAction,
+  sortByPriority,
+  conversionRates,
+  followUpEmail,
 } from './insights.js';
 
 const today = new Date('2026-12-25T10:00:00');
-const base = { company: 'Kite', role: 'SDE Intern', status: 'Applied', appliedDate: '2026-12-20', deadline: null };
+const base = {
+  company: 'Kite',
+  role: 'SDE Intern',
+  status: 'Applied',
+  appliedDate: '2026-12-20',
+  deadline: null,
+};
 
 test('flags overdue active applications as due', () => {
   assert.strictEqual(isDue({ ...base, deadline: '2026-12-24' }, today), true);
@@ -19,16 +30,22 @@ test('flags applications applied over 14 days ago with no deadline as stale', ()
 
 test('suggests the right next action per stage', () => {
   assert.strictEqual(nextAction({ ...base, status: 'Saved' }, today), 'Apply now');
-  assert.strictEqual(nextAction({ ...base, status: 'Interview', deadline: '2026-12-25' }, today), 'Interview today — revise');
+  assert.strictEqual(
+    nextAction({ ...base, status: 'Interview', deadline: '2026-12-25' }, today),
+    'Interview today — revise',
+  );
   assert.strictEqual(nextAction({ ...base, appliedDate: '2026-12-01' }, today), 'Send a follow-up');
 });
 
 test('priority sort puts overdue items first and rejected last', () => {
-  const sorted = sortByPriority([
-    { ...base, company: 'Rejected Co', status: 'Rejected' },
-    { ...base, company: 'Calm Co' },
-    { ...base, company: 'Overdue Co', deadline: '2026-12-20' },
-  ], today);
+  const sorted = sortByPriority(
+    [
+      { ...base, company: 'Rejected Co', status: 'Rejected' },
+      { ...base, company: 'Calm Co' },
+      { ...base, company: 'Overdue Co', deadline: '2026-12-20' },
+    ],
+    today,
+  );
   assert.strictEqual(sorted[0].company, 'Overdue Co');
   assert.strictEqual(sorted[2].company, 'Rejected Co');
 });
@@ -44,4 +61,9 @@ test('generates a personalised follow-up email', () => {
   assert.ok(email.includes('SDE Intern'));
   assert.ok(email.includes('Kite'));
   assert.ok(email.includes('14 days ago'));
+});
+
+test('UTC midnight represents the picked calendar date, including offer deadlines', () => {
+  assert.ok(isDue({ ...base, status: 'Offer', deadline: '2026-12-25T00:00:00.000Z' }, today));
+  assert.ok(!isDue({ ...base, deadline: '2026-12-26T00:00:00.000Z' }, today));
 });
